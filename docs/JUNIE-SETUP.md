@@ -36,13 +36,13 @@ tool is doing the work.
 
 ```bash
 git clone https://github.com/<his-account>/tifo.git
-cd hype-meter
+cd tifo
 junie
 ```
 
 Then give it work that leaves a trace in the code:
 
-- `@src/engine.js explain the scoring loop and find any state that can go
+- `@src/clutch.js explain the scoring loop and find any state that can go
   inconsistent between update() and release()`
 - `@src/main.js the tap ripple grows past the button on small screens - fix it
   and keep the code style`
