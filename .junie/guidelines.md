@@ -1,16 +1,16 @@
 # Project guidelines for Junie
 
-TIFO is a static, dependency-free browser game: `index.html`, `src/*.js`, `src/style.css`.
+CLUTCH is a static, dependency-free browser game: `index.html`, `src/*.js`, `src/style.css`.
 No build step, no frameworks, no third-party assets, no network calls at runtime.
 
 ## Rules of the codebase
 
-- `src/engine.js` holds all game rules as pure logic and must stay importable from Node
+- `src/clutch.js` holds all game rules as pure logic and must stay importable from Node
   (no DOM, no `window`, no `performance`, no timers). Anything that touches the screen,
   input or audio belongs in `src/main.js`.
-- Balance changes go in `src/engine.js` only, and must be checked with `node tests/sim.mjs`.
-  The five bot players (idle, masher, steady, competent, skilled) must stay clearly separated:
-  a masher must not beat a competent player, and an idle run must stay near zero.
+- Balance changes go in `src/clutch.js` only, and must be checked with `node tests/sim.mjs`.
+  The bots must stay clearly separated: idle near zero wins, a bot that taps every ping must
+  lose most runs, a patient bot must win, and a greedy bot must out-score it.
 - Keep the game playable one-handed on a portrait phone at 360x640 and up.
 - All art is drawn in code and all sound is synthesised with Web Audio. Do not add image,
   font or audio files, and do not add npm dependencies.
@@ -21,11 +21,11 @@ No build step, no frameworks, no third-party assets, no network calls at runtime
 
 ```bash
 node tests/sim.mjs                 # balance spread, no DOM needed
-node tests/playtest.mjs            # real browser round + screenshots (needs Chrome)
+node tests/playtest.mjs            # real browser run + screenshots (needs Chrome and puppeteer-core)
 ```
 
 If a change touches input or rendering, run the browser test and look at the screenshots
-in `/downloads/shots` before reporting the change as finished.
+before reporting the change as finished.
 
 ## Style
 
