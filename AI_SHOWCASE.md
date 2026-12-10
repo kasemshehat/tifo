@@ -1,19 +1,17 @@
-# AI workflow story: Hype Meter
+# AI workflow story: CLUTCH
 
 This is the case study for the "Best AI-Powered Workflow Story" bonus prize.
 It has to describe what actually happened, so it is written as sessions happen.
 
 ## Tool
 
-AI Coding Agent Junie (JetBrains), CLI, run on the phone in Termux.
+AI Coding Agent Junie (JetBrains), CLI. Status: no Junie sessions have been run yet; this file stays a template until they are. Nothing below describes a session that did not happen.
 
 ## The build in one paragraph
 
-TIFO is a one-thumb crowd game for a booth: you do not play the
-competitor, you play the crowd. Ninety seconds, tap to chant, hold and release
-to roar, keep the arena's energy inside a moving gold zone while the match
-swings under you. All art is drawn in code, all sound is synthesised, no
-third-party assets.
+CLUTCH is a one-thumb last-round game for a booth: hold to defuse a ticking
+beacon, tap the sides to clear rivals, some of them fakes, for three rounds. All
+art is drawn in code, all sound is synthesised, no third-party assets.
 
 ## Sessions
 
@@ -36,6 +34,6 @@ third-party assets.
 ## Where the design decisions came from
 
 The game's balance was tuned by measurement, not by taste: the rules live in
-`src/engine.js` as pure logic, and `tests/sim.mjs` plays full rounds with bot
-players (idle, masher, steady tapper, competent, skilled) to check the score
+`src/clutch.js` as pure logic, and `tests/sim.mjs` plays full runs with bot
+players (idle, panic, casual, patient, greedy) to check the score
 spread holds. See METHODOLOGY.md.
