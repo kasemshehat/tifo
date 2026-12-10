@@ -1,141 +1,93 @@
-// Headless play tests. Four bots play real 90 second rounds through the same
-// engine the browser uses, so the difficulty curve can be checked without a
-// screen. Run: node tests/sim.mjs
-import { HypeGame, DEFAULTS } from '../src/engine.js';
+// Headless balance test for CLUTCH: bot players of different skill play full runs.
+// A good design shows clear separation: idle loses, panic struggles, patient wins,
+// greedy trades safety for points.
+import { ClutchGame } from '../src/clutch.js';
 
 const DT = 1 / 60;
 
-function play(bot, seed = 7, opts = {}) {
-  const g = new HypeGame({ seed, ...opts });
-  let held = 0;
-  const log = [];
-  const st = {};
-  while (!g.isOver) {
-    bot(g, DT, st);
-    g.update(DT);
-    st.held = g.holding ? (st.held || 0) + DT : 0;
-    if (g.sound.length) log.push(...g.sound.splice(0));
-  }
-  return { ...g.summary(), log };
-}
-
-// Mashes the button as fast as the cooldown allows, never lets go.
-function masher(g) {
-  if (g.isOver) return;
-  g.press();
-  g.release();
-}
-
-// Taps at a steady human-ish rate, ignores the zone entirely.
-function cruiser(g, dt, st) {
-  st.acc = (st.acc || 0) + dt;
-  if (st.acc >= 0.5) {
-    st.acc = 0;
-    g.press();
-    g.release();
-  }
-}
-
-// Tracks the zone: taps to climb, holds a roar when far below, holds fire when
-// the crowd is running hot.
-function skilled(g, dt, st) {
-  const gap = g.bandCenter - g.hype;
-  if (g.holding) {
-    if (st.held >= DEFAULTS.roarFullHold && gap > 4) {
-      g.release();
-      st.held = 0;
-    } else if (st.held > DEFAULTS.roarFullHold + 0.4) {
-      g.release();
-      st.held = 0;
+// reaction: seconds between seeing a ping and acting. mode decides when to clear.
+function bot(kind, rt) {
+  return (g, st, memo) => {
+    const now = g.time;
+    // Act on a threat?
+    for (const t of st.threats) {
+      if (t.done) continue;
+      const age = now - t.born;
+      const remaining = t.tele - age;
+      if (kind === 'idle') continue;
+      let go = false;
+      if (kind === 'panic') go = age >= rt; // taps everything the moment it can
+      else if (kind === 'patient') {
+        // waits for the fake to reveal itself, then clears what is still red
+        const revealT = t.tele * g.cfg.revealAt;
+        go = t.real && age >= Math.max(rt, revealT + rt * 0.5);
+        if (!t.real && t.revealed) go = false;
+      } else if (kind === 'casual') {
+        // a distracted human: slow, and sometimes misses a ping entirely
+        if (!memo.miss.has(t.id)) memo.miss.set(t.id, Math.random() < 0.15);
+        if (memo.miss.get(t.id)) continue;
+        const r = rt + memo.jitter(t.id) * 2;
+        const revealT = t.tele * g.cfg.revealAt;
+        go = t.real && age >= Math.max(r, revealT + 0.1);
+        if (!t.real && t.revealed) go = false;
+      } else if (kind === 'greedy') {
+        const revealT = t.tele * g.cfg.revealAt;
+        go = t.real && age > revealT + 0.1 && remaining <= g.cfg.clutchWindow * 0.8 + memo.jitter(t.id);
+      }
+      if (go && memo.cool <= 0) {
+        g.tapLane(t.lane);
+        memo.cool = rt * 0.6;
+        return;
+      }
     }
-    st.held = g.holding ? st.held + dt : 0;
-    return;
-  }
-  st.held = 0;
-  if (g.lock > 0 || g.cooldown > 0) return;
-  if (gap > 16 && g.hype < g.bandBottom - 2) {
-    g.press();
-    st.held = 0;
-    return;
-  }
-  if (gap > 2.5) {
-    g.press();
-    g.release();
-  }
-}
-
-// A competent but imperfect player: reacts late and overshoots sometimes.
-function decent(g, dt, st) {
-  st.t = (st.t || 0) + dt;
-  const gap = g.bandCenter - g.hype;
-  if (g.holding) {
-    if (st.held >= DEFAULTS.roarFullHold * 1.15) {
-      g.release();
-      st.held = 0;
-    }
-    st.held = g.holding ? st.held + dt : 0;
-    return;
-  }
-  st.held = 0;
-  if (g.lock > 0) return;
-  if (st.t > 0.42) {
-    st.t = 0;
-    if (gap > 3) {
+    if (!g.holding && g.stun <= 0 && g.phase === 'play' && memo.cool <= 0) {
       g.press();
-      g.release();
     }
-  }
+  };
 }
 
-function idle(g) {}
+function run(kind, seed, rt) {
+  const g = new ClutchGame({ seed });
+  const act = bot(kind, rt);
+  const jit = new Map();
+  const memo = {
+    cool: 0,
+    miss: new Map(),
+    jitter: (id) => {
+      if (!jit.has(id)) jit.set(id, (Math.random() - 0.5) * 0.18);
+      return jit.get(id);
+    },
+  };
+  let steps = 0;
+  while (!g.isOver && steps < 60 * 200) {
+    memo.cool = Math.max(0, memo.cool - DT);
+    act(g, g.snapshot(), memo);
+    g.update(DT);
+    g.events.length = 0;
+    steps++;
+  }
+  return g.summary();
+}
 
-const runs = [
-  ['idle', idle],
-  ['masher', masher],
-  ['cruiser (tap every 0.5s)', cruiser],
-  ['decent', decent],
-  ['skilled', skilled],
+const bots = [
+  ['idle (holds, never clears)', 'idle', 0.3],
+  ['casual (slow, misses 15% of pings)', 'casual', 0.42],
+  ['panic (taps every ping)', 'panic', 0.25],
+  ['patient (waits for the reveal)', 'patient', 0.28],
+  ['greedy (waits for the clutch)', 'greedy', 0.25],
 ];
-
-const rows = [];
-for (const [name, bot] of runs) {
-  const scores = [];
-  const detail = [];
-  for (const seed of [1, 7, 13, 42, 99]) {
-    const r = play(bot, seed);
-    scores.push(r.score);
-    detail.push(r);
+const SEEDS = 40;
+for (const [label, kind, rt] of bots) {
+  let wins = 0, score = 0, round = 0, clutch = 0, baits = 0;
+  for (let s = 1; s <= SEEDS; s++) {
+    const r = run(kind, s * 97 + 11, rt);
+    if (r.result === 'won') wins++;
+    score += r.score;
+    round += r.round;
+    clutch += r.clutches;
+    baits += r.baits;
   }
-  const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
-  rows.push({
-    bot: name,
-    avgScore: avg,
-    scores,
-    inBandPct: detail.map((d) => d.inBandPct).join(','),
-    combo: detail.map((d) => d.longestCombo).join(','),
-    burnouts: detail.map((d) => d.burnouts).join(','),
-    perfect: detail.map((d) => d.perfectRoars).join(','),
-  });
+  console.log(
+    `${label.padEnd(34)} wins ${String(wins).padStart(2)}/${SEEDS}  avg score ${String(Math.round(score / SEEDS)).padStart(5)}  avg round ${(round / SEEDS).toFixed(2)}  clutches ${(clutch / SEEDS).toFixed(1)}  baits ${(baits / SEEDS).toFixed(1)}`,
+  );
 }
-console.table(rows);
-
-// Reachability check: the zone must never demand more than a full roar plus a
-// tap from a settled crowd, and never below what decay alone can reach.
-const g = new HypeGame({ seed: 3 });
-let worstUp = 0;
-let worstDown = 0;
-let prev = g.bandCenter;
-while (!g.isOver) {
-  g.update(DT);
-  const jump = g.bandTarget - prev;
-  if (jump > 0) worstUp = Math.max(worstUp, jump);
-  if (jump < 0) worstDown = Math.min(worstDown, jump);
-  prev = g.bandTarget;
-}
-console.log('largest upward zone jump', worstUp.toFixed(1), 'points (full roar =', DEFAULTS.roarMaxGain, ')');
-console.log('largest downward zone drop', worstDown.toFixed(1), 'points');
-
-const s = play(skilled, 7);
-const m = play(masher, 7);
-console.log('\nseed 7 skilled', { ...s, log: s.log.length + ' events' });
-console.log('seed 7 masher', { ...m, log: m.log.length + ' events' });
