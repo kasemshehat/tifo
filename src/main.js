@@ -728,9 +728,16 @@ function drawIntro(st) {
   ctx.save();
   ctx.translate(W / 2, H * 0.4 + Math.min(64, W * 0.17) * 0.9);
   ctx.scale(s2, s2);
-  ctx.font = `800 ${Math.round(Math.min(22, W * 0.058))}px ${FONT}`;
+  // Fit the line inside the screen on narrow phones instead of letting it run off.
+  const line = st.round === 0 ? 'LAST ONE LEFT. THE BEACON IS LIVE.' : 'THEY ARE PUSHING AGAIN.';
+  let size = Math.min(22, W * 0.058);
+  ctx.font = `800 ${Math.round(size)}px ${FONT}`;
+  while (ctx.measureText(line).width > W - L.pad * 2 && size > 9) {
+    size -= 1;
+    ctx.font = `800 ${Math.round(size)}px ${FONT}`;
+  }
   ctx.fillStyle = GOLD;
-  ctx.fillText(st.round === 0 ? 'LAST ONE LEFT. THE BEACON IS LIVE.' : 'THEY ARE PUSHING AGAIN.', 0, 0);
+  ctx.fillText(line, 0, 0);
   ctx.restore();
 }
 
@@ -1188,4 +1195,4 @@ requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).has('demo')) {
   el.intro.hidden = true;
   startRun();
-                           }
+}
