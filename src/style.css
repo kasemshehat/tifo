@@ -250,3 +250,29 @@ button.ghost {
 body.playing .mute {
   opacity: 0.9;
 }
+
+/* CLUTCH title: the game plays itself behind it, so keep the veil light. */
+.overlay.title {
+  background: linear-gradient(180deg, rgba(7, 10, 17, 0.55) 0%, rgba(7, 10, 17, 0.35) 45%, rgba(7, 10, 17, 0.8) 100%);
+  backdrop-filter: none;
+  justify-content: flex-end;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+}
+
+.overlay.title h1 {
+  font-size: clamp(48px, 15vw, 84px);
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 28px rgba(255, 61, 77, 0.55);
+}
+
+.key.fake {
+  color: #4da0ff;
+}
+
+#resultTitle {
+  font-size: clamp(18px, 5.4vw, 26px);
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  font-weight: 800;
+  margin-bottom: 4px;
+}
