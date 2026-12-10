@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#070a11" />
+    <meta
+      name="description"
+      content="TIFO - a one-thumb crowd game for the Cloud9 booth."
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1226'/%3E%3Crect x='6' y='13' width='20' height='6' rx='3' fill='%23ffd23d'/%3E%3C/svg%3E" />
+    <title>TIFO</title>
+    <link rel="stylesheet" href="src/style.css" />
+  </head>
+  <body>
+    <canvas id="stage" aria-label="TIFO game"></canvas>
+    <button id="muteBtn" class="mute" type="button" aria-pressed="false">
+      SOUND ON
+    </button>
+
+    <section class="overlay" id="intro">
+      <h1>TIFO</h1>
+      <p class="lede">You are the crowd, not the player.</p>
+      <p class="how">
+        Keep the arena inside the <b>gold zone</b> for 90 seconds.
+      </p>
+      <ul class="controls">
+        <li><span class="key">TAP</span> chant and lift the crowd</li>
+        <li><span class="key">HOLD</span> build tension, release to roar</li>
+      </ul>
+      <p class="warn">Push past the zone and the crowd burns out.</p>
+      <button id="startBtn" type="button">START</button>
+    </section>
+
+    <section class="overlay" id="results" hidden>
+      <p class="label">FINAL SCORE</p>
+      <p class="final" id="finalScore">0</p>
+      <p class="stats" id="finalStats"></p>
+      <form id="saveForm" autocomplete="off">
+        <label for="arcadeName">Booth name</label>
+        <input
+          id="arcadeName"
+          name="arcadeName"
+          maxlength="3"
+          inputmode="text"
+          autocapitalize="characters"
+          spellcheck="false"
+          placeholder="AAA"
+        />
+        <button id="saveBtn" type="submit">SAVE</button>
+      </form>
+      <ol class="board" id="board"></ol>
+      <button id="againBtn" type="button" class="ghost">PLAY AGAIN</button>
+    </section>
+
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
