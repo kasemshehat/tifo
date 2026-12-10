@@ -1,0 +1,12 @@
+{
+  "name": "tifo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TIFO - a one-thumb crowd game for an esports booth.",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node tests/sim.mjs"
+  },
+  "license": "MIT"
+}
