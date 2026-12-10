@@ -1,184 +1,56 @@
-// Headless play test: serves the game, opens it in real Chrome at phone size,
-// plays a full round with real mouse input, and captures screenshots.
-// Run from /tmp/pptr:  node playtest.mjs
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
+// Real-browser play test: serves the game, opens it at phone size, drives touch/mouse input like a player, plays a full run, checks the results and booth board.
+// Run from a folder with puppeteer-core installed:  node playtest.mjs  (env: VW VH TAG)
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import puppeteer from 'puppeteer-core';
-
-const ROOT = '/downloads/tifo';
-const SHOTS = '/downloads/shots';
-const PORT = 8765;
-const ROUND = Number(process.env.ROUND || 60);
-const VW = Number(process.env.VW || 390);
-const VH = Number(process.env.VH || 844);
-const TAG = process.env.TAG || '';
-
-fs.mkdirSync(SHOTS, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json',
-  '.png': 'image/png',
-};
-
-const server = http.createServer((req, res) => {
-  const url = decodeURIComponent(req.url.split('?')[0]);
-  const file = path.join(ROOT, url === '/' ? '/index.html' : url);
-  if (!file.startsWith(ROOT)) {
-    res.writeHead(403);
-    res.end();
-    return;
-  }
-  fs.readFile(file, (err, data) => {
-    if (err) {
-      res.writeHead(404);
-      res.end('not found');
-      return;
+const ROOT='/downloads/tifo', SHOTS='/downloads/shots', PORT=8811;
+const VW=Number(process.env.VW||390), VH=Number(process.env.VH||844), TAG=process.env.TAG||'', MODE=process.env.MODE||'patient';
+fs.mkdirSync(SHOTS,{recursive:true});
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
+const server=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=path.join(ROOT,u==='/'?'/index.html':u);fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream'});r.end(d)})});
+await new Promise(r=>server.listen(PORT,r));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'],defaultViewport:{width:VW,height:VH,deviceScaleFactor:2,isMobile:true,hasTouch:true}});
+const p=await b.newPage(); const errors=[];
+p.on('pageerror',e=>errors.push('pageerror: '+e.message)); p.on('console',m=>{if(m.type()==='error')errors.push('console: '+m.text())}); p.on('requestfailed',r=>errors.push('requestfailed: '+r.url()));
+await p.goto(`http://localhost:${PORT}/`,{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,1800));
+await p.screenshot({path:`${SHOTS}/c1-title${TAG}.png`});
+await p.click('#startBtn');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+await sleep(350); await p.screenshot({path:`${SHOTS}/c2-opening${TAG}.png`});
+await sleep(700); await p.screenshot({path:`${SHOTS}/c2b-opening${TAG}.png`});
+const BX=Math.round(VW/2), BY=Math.round(VH-Math.min(VW*0.2,80)-Math.max(24,VH*0.03));
+const LX=Math.round(VW*0.2), RX=Math.round(VW*0.8), LY=Math.round(VH*0.5);
+const get=()=>p.evaluate(()=>{const g=window.__clutch;const s=g.snapshot();return {...s,threats:s.threats.map(t=>({id:t.id,lane:t.lane,real:t.real,revealed:t.revealed,done:t.done,age:g.time-t.born,tele:t.tele})),canHold:g.canHold,holding:g.holding}});
+let holding=false, shots={threat:false,clutch:false,hold:false,fake:false}, tapped=new Set();
+const t0=Date.now(); let lastRound=-1;
+for(;;){
+  const s=await get();
+  if(s.phase==='over') break;
+  if(s.round!==lastRound){lastRound=s.round;}
+  if(s.phase==='play'){
+    let acted=false;
+    for(const t of s.threats){ if(t.done||tapped.has(t.id)) continue;
+      const rv=t.tele*0.55;
+      const go = MODE==='idle'?false : t.real && t.age>=rv+0.12 ;
+      if(!shots.threat && t.age>t.tele*0.4){ await p.screenshot({path:`${SHOTS}/c3-threat${TAG}.png`}); shots.threat=true; }
+      if(!shots.fake && !t.real && t.revealed){ await p.screenshot({path:`${SHOTS}/c4-fake${TAG}.png`}); shots.fake=true; }
+      if(go){ if(holding){await p.mouse.up();holding=false;} await p.touchscreen.tap(t.lane<0?LX:RX,LY); tapped.add(t.id); acted=true; break; }
     }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
-    res.end(data);
-  });
-});
-await new Promise((r) => server.listen(PORT, r));
-
-const browser = await puppeteer.launch({
-  executablePath: '/usr/bin/google-chrome',
-  headless: true,
-  args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'],
-  defaultViewport: { width: VW, height: VH, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-});
-
-const page = await browser.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-page.on('console', (m) => {
-  if (m.type() === 'error') errors.push(`console: ${m.text()}`);
-});
-page.on('requestfailed', (r) => errors.push(`requestfailed: ${r.url()}`));
-
-page.setDefaultNavigationTimeout(60000);
-await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded' });
-await new Promise((r) => setTimeout(r, 600));
-await page.screenshot({ path: `${SHOTS}/01-intro${TAG}.png` });
-
-const startVisible = await page.$eval('#startBtn', (b) => b.offsetParent !== null);
-await page.click('#startBtn');
-await new Promise((r) => setTimeout(r, 250));
-
-// Shorten the round for the browser test; balance itself is covered by tests/sim.mjs.
-await page.evaluate((n) => {
-  window.__hype.cfg.roundSeconds = n;
-}, ROUND);
-
-const state = () =>
-  page.evaluate(() => {
-    const g = window.__hype;
-    if (!g) return null;
-    return {
-      t: g.time,
-      hype: g.hype,
-      band: g.bandCenter,
-      bottom: g.bandBottom,
-      top: g.bandTop,
-      lock: g.lock,
-      cd: g.cooldown,
-      charge: g.charge,
-      score: g.score,
-      inBand: g.inBand,
-      over: g.isOver,
-    };
-  });
-
-const BTN = { x: Math.round(VW / 2), y: Math.round(VH - Math.min(VW * 0.185, 74) - Math.max(24, VH * 0.032)) };
-let holding = false;
-let midShot = false;
-let burnShot = false;
-const taps = [];
-let lastTap = 0;
-
-const t0 = Date.now();
-for (;;) {
-  const s = await state();
-  if (!s || s.over) break;
-  const gap = s.band - s.hype;
-  if (holding) {
-    if ((s.charge >= 1.0 && gap > 4) || s.charge > 1.7) {
-      await page.mouse.up();
-      holding = false;
-    }
-  } else if (s.lock <= 0 && s.cd <= 0) {
-    if (gap > 16 && s.hype < s.bottom - 2) {
-      await page.mouse.move(BTN.x, BTN.y);
-      await page.mouse.down();
-      holding = true;
-    } else if (gap > 2.5) {
-      await page.mouse.move(BTN.x, BTN.y);
-      await page.mouse.down();
-      await page.mouse.up();
-      taps.push(Date.now() - lastTap);
-      lastTap = Date.now();
-    }
+    if(!acted && !holding && s.stun<=0){ await p.mouse.move(BX,BY); await p.mouse.down(); holding=true; if(!shots.hold && s.progress>0.15){} }
+    if(holding && !shots.hold && s.progress>0.3){ await p.screenshot({path:`${SHOTS}/c5-defuse${TAG}.png`}); shots.hold=true; }
   }
-  if (!midShot && s.t > ROUND * 0.22 && s.inBand && s.score > 300) {
-    await page.screenshot({ path: `${SHOTS}/02-play${TAG}.png` });
-    midShot = true;
-  }
-  if (!burnShot && s.lock > 0.6) {
-    await page.screenshot({ path: `${SHOTS}/03-burnout${TAG}.png` });
-    burnShot = true;
-  }
-  await new Promise((r) => setTimeout(r, 55));
-  if (Date.now() - t0 > 150000) {
-    errors.push('play loop exceeded 150s');
-    break;
-  }
+  await sleep(40);
+  if(Date.now()-t0>170000){errors.push('loop timeout');break;}
 }
-
-await new Promise((r) => setTimeout(r, 900));
-const resultsVisible = await page.$eval('#results', (e) => !e.hidden);
-const finalScore = await page.$eval('#finalScore', (e) => e.textContent);
-const finalStats = await page.$eval('#finalStats', (e) => e.textContent);
-await page.screenshot({ path: `${SHOTS}/04-results${TAG}.png` });
-
-// Save an arcade name and confirm the booth board renders it.
-await page.click('#arcadeName');
-await page.type('#arcadeName', 'QSM');
-await page.click('#saveBtn');
-await new Promise((r) => setTimeout(r, 300));
-const boardRows = await page.$$eval('#board li', (ls) => ls.map((l) => l.textContent.trim()));
-await page.screenshot({ path: `${SHOTS}/05-board${TAG}.png` });
-
-// Replay path: PLAY AGAIN must start a fresh round.
-await page.click('#againBtn');
-await new Promise((r) => setTimeout(r, 400));
-const replay = await page.evaluate(() => ({
-  hidden: document.getElementById('results').hidden,
-  t: window.__hype.time,
-  score: window.__hype.score,
-}));
-
-console.log(
-  JSON.stringify(
-    {
-      startVisible,
-      resultsVisible,
-      finalScore,
-      finalStats,
-      taps: taps.length,
-      medianTapGapMs: taps.length
-        ? taps.slice().sort((a, b) => a - b)[Math.floor(taps.length / 2)]
-        : null,
-      boardRows,
-      replay,
-      errors,
-    },
-    null,
-    2,
-  ),
-);
-
-await browser.close();
-server.close();
+if(holding){await p.mouse.up();holding=false;}
+await sleep(500); await p.screenshot({path:`${SHOTS}/c6-end${TAG}.png`});
+await sleep(2800);
+const res=await p.evaluate(()=>({resultsVisible:!document.getElementById('results').hidden,title:document.getElementById('resultTitle').textContent,score:document.getElementById('finalScore').textContent,stats:document.getElementById('finalStats').textContent}));
+await p.screenshot({path:`${SHOTS}/c7-results${TAG}.png`});
+await p.click('#arcadeName'); await p.type('#arcadeName','QSM'); await p.click('#saveBtn'); await sleep(300);
+const board=await p.$$eval('#board li',ls=>ls.map(l=>l.textContent.trim()));
+await p.screenshot({path:`${SHOTS}/c8-board${TAG}.png`});
+await p.click('#againBtn'); await sleep(500);
+const replay=await p.evaluate(()=>({hidden:document.getElementById('results').hidden,phase:window.__clutch.phase,score:window.__clutch.score}));
+console.log(JSON.stringify({res,board,replay,errors,shots,secs:Math.round((Date.now()-t0)/1000)},null,1));
+await b.close(); server.close();
