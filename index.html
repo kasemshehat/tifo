@@ -9,33 +9,32 @@
     <meta name="theme-color" content="#070a11" />
     <meta
       name="description"
-      content="TIFO - a one-thumb crowd game for the Cloud9 booth."
+      content="CLUTCH - a one-thumb last-round game for an esports booth."
     />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1226'/%3E%3Crect x='6' y='13' width='20' height='6' rx='3' fill='%23ffd23d'/%3E%3C/svg%3E" />
-    <title>TIFO</title>
+    <title>CLUTCH</title>
     <link rel="stylesheet" href="src/style.css" />
   </head>
   <body>
-    <canvas id="stage" aria-label="TIFO game"></canvas>
+    <canvas id="stage" aria-label="CLUTCH game"></canvas>
     <button id="muteBtn" class="mute" type="button" aria-pressed="false">
       SOUND ON
     </button>
 
-    <section class="overlay" id="intro">
-      <h1>TIFO</h1>
-      <p class="lede">You are the crowd, not the player.</p>
-      <p class="how">
-        Keep the arena inside the <b>gold zone</b> for 90 seconds.
-      </p>
+    <section class="overlay title" id="intro">
+      <h1>CLUTCH</h1>
+      <p class="lede">Last one standing. The beacon is ticking.</p>
       <ul class="controls">
-        <li><span class="key">TAP</span> chant and lift the crowd</li>
-        <li><span class="key">HOLD</span> build tension, release to roar</li>
+        <li><span class="key">HOLD</span> the button to defuse</li>
+        <li><span class="key">TAP</span> left or right to clear a rival</li>
+        <li><span class="key fake">BLUE</span> pings are fakes. Don't bite.</li>
       </ul>
-      <p class="warn">Push past the zone and the crowd burns out.</p>
+      <p class="warn">Clear one in the last instant for triple points.</p>
       <button id="startBtn" type="button">START</button>
     </section>
 
     <section class="overlay" id="results" hidden>
+      <p class="label" id="resultTitle">RESULT</p>
       <p class="label">FINAL SCORE</p>
       <p class="final" id="finalScore">0</p>
       <p class="stats" id="finalStats"></p>
