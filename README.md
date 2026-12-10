@@ -1,53 +1,52 @@
-# TIFO
+# CLUTCH
 
-A one-thumb crowd game for an esports booth. You do not play the competitor: you
-play the crowd. Keep the arena inside the gold zone for ninety seconds while the
-match swings under you.
+A one-thumb last-round game for an esports booth. You are the last player alive,
+a beacon is ticking, and rivals push in from the left and right. Defuse it
+before the clock runs out without losing your nerve.
 
 Built for the Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026, Category 3
 (Event Mini Game).
 
-## Play it
-
-The game is a static site with no build step and no dependencies.
-
-```bash
-python3 -m http.server 8080
-# then open http://localhost:8080 on your phone
-```
-
-On a phone, open the page in a portrait browser and use one thumb. On desktop,
-click and hold with the mouse, or use the space bar.
+Play it: https://kasemshehat.github.io/tifo/
 
 ## How it plays
 
-- **Tap** to chant. Each tap lifts crowd energy a little, and repeated taps give
-  less each time, so mashing burns you out.
-- **Hold and release** to roar. A full charge is a big jump in energy, which is
-  the only way to follow the biggest match swings in time.
-- **Stay in the gold zone.** Energy inside the zone scores and builds a
-  multiplier. Energy above it burns the crowd out: the arena goes red, the
-  multiplier resets and the button locks for a moment.
-- Ninety seconds, then a three-letter booth name goes on the leaderboard.
+- **Hold** the big button to defuse. The longer you hold without letting go, the
+  faster it goes ("locked in" doubles the speed).
+- **Tap the left or right side** to clear a rival coming from that side. Doing so
+  takes your thumb off the button, so every clear costs defuse time.
+- Each rival shows a closing ring. Some are **fakes**: they look real, then turn
+  blue partway through. Tapping a fake costs progress and stuns you.
+- Waiting to find out whether a ping is real leaves less time to react. A clear in
+  the last instant is a **CLUTCH** and scores triple.
+- Three rounds, each faster than the last. Three nerve for the whole run. A rival
+  that reaches you takes a nerve and some progress.
 
-The match line at the top is not decoration: the scripted swings are the goals,
-so the score on screen follows the run.
+Controls: one thumb on a phone. On desktop, hold Space and use the left and right
+arrow keys (or A and D).
+
+## Run it locally
+
+No build step and no dependencies.
+
+```bash
+python3 -m http.server 8080
+# open http://localhost:8080 on your phone or desktop
+```
 
 ## Structure
 
 ```
-index.html        markup, intro and results screens
-src/engine.js     all game rules, pure logic, no DOM (importable from Node)
-src/main.js       canvas rendering, input, sound, screens
-src/style.css     overlay styling
-tests/sim.mjs     headless balance tests: four bot players, five seeds
-tests/playtest.mjs  real browser play test with real input, plus screenshots
+index.html          title screen and results markup
+src/clutch.js       all rules, pure logic, no DOM (importable from Node)
+src/main.js         canvas rendering, input, synthesised sound, screens
+src/style.css       overlay styling
+tests/sim.mjs       headless balance test: bot players of different skill
+tests/playtest.mjs  real-browser play test with touch input and screenshots
 ```
 
-The engine is deliberately separate from the renderer so the balance can be
-measured without a screen. `tests/sim.mjs` runs full ninety-second rounds with
-bots that do nothing, mash, tap steadily, play competently, and play well, and
-prints the score spread.
+The rules are separate from the renderer so balance can be measured without a
+screen, see METHODOLOGY.md.
 
 ```bash
 node tests/sim.mjs
@@ -55,9 +54,9 @@ node tests/sim.mjs
 
 ## Art and audio
 
-All art is drawn in code: no image files, no fonts to license, no third-party
-assets. Sound is synthesised with the Web Audio API. Team names (VANTA,
-KESTREL) and every label are original.
+All art is drawn in code, all sound is synthesised with the Web Audio API.
+No image, font or audio files, no third-party assets, no trackers. Every name and
+label is original.
 
 ## Licence
 
